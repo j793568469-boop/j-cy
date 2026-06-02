@@ -1,9 +1,15 @@
 import os
+import sys
 import json
 from pathlib import Path
 
-# Agent config file path (next to the exe or script)
-CONFIG_FILE = Path(__file__).parent / "agent_config.json"
+# Agent config file path — next to the exe (not inside the PyInstaller temp dir)
+if getattr(sys, 'frozen', False):
+    # Running as PyInstaller exe: config is next to the .exe file
+    CONFIG_FILE = Path(sys.executable).parent / "agent_config.json"
+else:
+    # Running as script: config is next to this .py file
+    CONFIG_FILE = Path(__file__).parent / "agent_config.json"
 
 # Default config
 DEFAULT_CONFIG = {
