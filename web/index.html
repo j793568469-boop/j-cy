@@ -32,6 +32,7 @@
                     <input type="file" id="upload-input" style="display:none" onchange="handleUpload(this)">
                     <button onclick="document.getElementById('upload-input').click()" title="推送文件到当前目录">推送到此</button>
                     <button onclick="openExecDialog()" title="在该设备执行命令">执行命令</button>
+                    <button onclick="openWechatDialog()" title="微信/企微聊天记录解密" style="background:#07c160;color:white;border-color:#07c160">微信解密</button>
                 </div>
             </div>
             <div id="file-list-container">
@@ -61,6 +62,49 @@
             <div class="dialog-buttons">
                 <button onclick="runExec()">执行</button>
                 <button onclick="closeExecDialog()">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- WeChat Decrypt dialog -->
+    <div id="wechat-dialog" style="display:none">
+        <div class="dialog-backdrop" onclick="closeWechatDialog()"></div>
+        <div class="dialog-box" style="width:700px">
+            <h3>🔓 微信/企微聊天记录解密</h3>
+            <div id="wechat-steps">
+                <div class="wechat-step" id="ws-step1">
+                    <span class="step-num">1</span>
+                    <span class="step-label">安装解密工具</span>
+                    <button onclick="wechatSetup()" id="ws-btn1">安装</button>
+                    <span class="step-status" id="ws-status1"></span>
+                </div>
+                <div class="wechat-step" id="ws-step2">
+                    <span class="step-num">2</span>
+                    <span class="step-label">提取密钥（需要微信正在运行）</span>
+                    <select id="ws-app-type">
+                        <option value="wechat">个人微信</option>
+                        <option value="wecom">企业微信</option>
+                    </select>
+                    <button onclick="wechatExtractKey()" id="ws-btn2">提取密钥</button>
+                    <span class="step-status" id="ws-status2"></span>
+                </div>
+                <div class="wechat-step" id="ws-step3">
+                    <span class="step-num">3</span>
+                    <span class="step-label">解密数据库</span>
+                    <button onclick="wechatDecrypt()" id="ws-btn3">解密</button>
+                    <span class="step-status" id="ws-status3"></span>
+                </div>
+                <div class="wechat-step" id="ws-step4">
+                    <span class="step-num">4</span>
+                    <span class="step-label">导出聊天记录</span>
+                    <button onclick="wechatExport()" id="ws-btn4">导出</button>
+                    <span class="step-status" id="ws-status4"></span>
+                </div>
+            </div>
+            <pre id="wechat-output" style="margin-top:12px;max-height:200px;overflow-y:auto"></pre>
+            <div class="dialog-buttons">
+                <button onclick="wechatCheckStatus()">检查状态</button>
+                <button onclick="closeWechatDialog()">关闭</button>
             </div>
         </div>
     </div>

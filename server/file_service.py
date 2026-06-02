@@ -49,9 +49,9 @@ class FileService:
             timeout=120,
         )
 
-    async def exec_command(self, ws: WebSocket, command: str) -> dict:
+    async def exec_command(self, ws: WebSocket, command: str, timeout: float = 120, agent_timeout: int = 60) -> dict:
         return await self.send_command(
-            ws, {"type": "exec", "command": command}, timeout=120
+            ws, {"type": "exec", "command": command, "timeout": agent_timeout}, timeout=timeout
         )
 
 

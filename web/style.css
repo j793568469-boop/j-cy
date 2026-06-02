@@ -409,3 +409,94 @@ main {
     from { opacity: 0; transform: translateY(10px); }
     to { opacity: 1; transform: translateY(0); }
 }
+
+/* --- WeChat dialog --- */
+#wechat-dialog {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.wechat-step {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    margin-bottom: 6px;
+    background: #f8f9fa;
+    transition: background 0.2s;
+}
+
+.wechat-step:hover { background: #f0f2f5; }
+
+.step-num {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #16213e;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 600;
+    flex-shrink: 0;
+}
+
+.step-label {
+    flex: 1;
+    font-size: 13px;
+    color: #333;
+}
+
+.wechat-step button {
+    padding: 5px 14px;
+    border: 1px solid #d0d0d0;
+    border-radius: 5px;
+    background: white;
+    cursor: pointer;
+    font-size: 12px;
+    transition: all 0.15s;
+    flex-shrink: 0;
+}
+
+.wechat-step button:hover {
+    background: #07c160;
+    color: white;
+    border-color: #07c160;
+}
+
+.wechat-step select {
+    padding: 5px 8px;
+    border: 1px solid #d0d0d0;
+    border-radius: 5px;
+    font-size: 12px;
+    flex-shrink: 0;
+}
+
+.step-status {
+    font-size: 12px;
+    min-width: 80px;
+    text-align: right;
+    flex-shrink: 0;
+}
+
+.step-status.success { color: #34a853; }
+.step-status.error { color: #d93025; }
+.step-status.loading { color: #f9a825; }
+
+#wechat-output {
+    background: #1a1a2e;
+    color: #a0e7a0;
+    padding: 14px;
+    border-radius: 6px;
+    font-family: "Consolas", monospace;
+    font-size: 12px;
+    white-space: pre-wrap;
+    word-break: break-all;
+    min-height: 40px;
+}

@@ -299,3 +299,215 @@ function toast(msg, isError = false) {
 
 // --- Auto-refresh devices ---
 setInterval(refreshDevices, 15000);
+
+// --- WeChat Decrypt ---
+const WECHAT_TOOL_DIR = "C:\\Users\\%USERNAME%\\CompanyHubTools\\wechat-decrypt";
+const WECHAT_REPO = "https://github.com/ylytdeng/wechat-decrypt";
+
+function openWechatDialog() {
+    if (!currentDevice) { toast("请先选择设备", true); return; }
+    document.getElementById("wechat-dialog").style.display = "flex";
+    document.getElementById("wechat-output").textContent = "";
+    // Reset step statuses
+    for (let i = 1; i <= 4; i++) {
+        document.getElementById(`ws-status${i}`).textContent = "";
+        document.getElementById(`ws-status${i}`).className = "step-status";
+    }
+}
+
+function closeWechatDialog() {
+    document.getElementById("wechat-dialog").style.display = "none";
+}
+
+function wsOutput(text) {
+    const el = document.getElementById("wechat-output");
+    el.textContent += text + "\n";
+    el.scrollTop = el.scrollHeight;
+}
+
+function wsStatus(step, text, type) {
+    const el = document.getElementById(`ws-status${step}`);
+    el.textContent = text;
+    el.className = "step-status " + type;
+}
+
+function wsExecLong(command) {
+    return fetch(`/api/device/${encodeURIComponent(currentDevice)}/exec-long`, {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({ command }),
+    }).then(r => r.json());
+}
+
+function wsExec(command) {
+    return fetch(`/api/device/${encodeURIComponent(currentDevice)}/exec`, {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({ command }),
+    }).then(r => r.json());
+}
+
+// Step 1: Install wechat-decrypt tool
+function wechatSetup() {
+    wsStatus(1, "安装中...", "loading");
+    wsOutput("=== 开始安装微信解密工具 ===");
+
+    const cmd = `powershell -Command "
+        $toolDir = '$env:USERPROFILE\\CompanyHubTools\\wechat-decrypt';
+        if (Test-Path $toolDir\\main.py) {
+            Write-Output 'ALREADY_INSTALLED';
+            exit 0;
+        }
+        New-Item -ItemType Directory -Force -Path $toolDir | Out-Null;
+        Write-Output 'Downloading...';
+        $zipUrl = '${WECHAT_REPO}/archive/refs/heads/main.zip';
+        Invoke-WebRequest -Uri $zipUrl -OutFile $toolDir\\repo.zip -UseBasicParsing;
+        Write-Output 'Extracting...';
+        Expand-Archive -Path $toolDir\\repo.zip -DestinationPath $toolDir -Force;
+        $extracted = Get-ChildItem $toolDir -Directory | Where-Object { $_.Name -match 'wechat-decrypt' } | Select-Object -First 1;
+        if ($extracted) {
+            Copy-Item $extracted.FullName\\* $toolDir -Recurse -Force;
+            Remove-Item $extracted.FullName -Recurse -Force;
+        }
+        Remove-Item $toolDir\\repo.zip -Force;
+        Write-Output 'Installing dependencies...';
+        pip install -r $toolDir\\requirements.txt 2>&1;
+        Write-Output 'DONE';
+    "`;
+
+    wsExecLong(cmd).then(data => {
+        if (data.error) {
+            wsStatus(1, "失败", "error");
+            wsOutput("错误: " + data.error);
+        } else {
+            const out = data.data?.stdout || "";
+            wsOutput(out);
+            if (out.includes("DONE") || out.includes("ALREADY_INSTALLED")) {
+                wsStatus(1, "已完成 ✓", "success");
+                wsOutput("=== 工具安装完成 ===");
+            } else {
+                wsStatus(1, "可能失败", "error");
+            }
+        }
+    }).catch(e => {
+        wsStatus(1, "失败", "error");
+        wsOutput("请求失败: " + e.message);
+    });
+}
+
+// Step 2: Extract encryption key
+function wechatExtractKey() {
+    const appType = document.getElementById("ws-app-type").value;
+    wsStatus(2, "提取中...", "loading");
+    wsOutput(`\n=== 提取${appType === 'wecom' ? '企业微信' : '个人微信'}密钥 ===`);
+
+    const toolDir = "$env:USERPROFILE\\CompanyHubTools\\wechat-decrypt";
+    const cmd = appType === 'wecom'
+        ? `cd /d ${toolDir} && python find_wxwork_keys.py`
+        : `cd /d ${toolDir} && python main.py decrypt --key-only`;
+
+    wsExecLong(`powershell -Command "${cmd}"`).then(data => {
+        if (data.error) {
+            wsStatus(2, "失败", "error");
+            wsOutput("错误: " + data.error);
+        } else {
+            const out = (data.data?.stdout || "") + (data.data?.stderr || "");
+            wsOutput(out);
+            if (out.toLowerCase().includes("key") || out.includes("success") || out.includes("found")) {
+                wsStatus(2, "已提取 ✓", "success");
+            } else {
+                wsStatus(2, "请检查微信是否在运行", "error");
+            }
+        }
+    }).catch(e => {
+        wsStatus(2, "失败", "error");
+        wsOutput("请求失败: " + e.message);
+    });
+}
+
+// Step 3: Decrypt databases
+function wechatDecrypt() {
+    wsStatus(3, "解密中...", "loading");
+    wsOutput("\n=== 解密数据库 ===");
+
+    const toolDir = "$env:USERPROFILE\\CompanyHubTools\\wechat-decrypt";
+    const cmd = `cd /d ${toolDir} && python decrypt_db.py`;
+
+    wsExecLong(`powershell -Command "${cmd}"`).then(data => {
+        if (data.error) {
+            wsStatus(3, "失败", "error");
+            wsOutput("错误: " + data.error);
+        } else {
+            const out = (data.data?.stdout || "") + (data.data?.stderr || "");
+            wsOutput(out);
+            if (out.includes("decrypt") || out.includes("success") || out.includes("done")) {
+                wsStatus(3, "已解密 ✓", "success");
+            } else {
+                wsStatus(3, "请先提取密钥", "error");
+            }
+        }
+    }).catch(e => {
+        wsStatus(3, "失败", "error");
+        wsOutput("请求失败: " + e.message);
+    });
+}
+
+// Step 4: Export chat history
+function wechatExport() {
+    wsStatus(4, "导出中...", "loading");
+    wsOutput("\n=== 导出聊天记录 ===");
+
+    const toolDir = "$env:USERPROFILE\\CompanyHubTools\\wechat-decrypt";
+    const cmd = `cd /d ${toolDir} && python export_all_chats.py`;
+
+    wsExecLong(`powershell -Command "${cmd}"`).then(data => {
+        if (data.error) {
+            wsStatus(4, "失败", "error");
+            wsOutput("错误: " + data.error);
+        } else {
+            const out = (data.data?.stdout || "") + (data.data?.stderr || "");
+            wsOutput(out);
+            wsStatus(4, "已导出 ✓", "success");
+            wsOutput("\n导出文件位于: " + toolDir + "\\export\\");
+            wsOutput("可通过文件浏览器下载导出的文件");
+        }
+    }).catch(e => {
+        wsStatus(4, "失败", "error");
+        wsOutput("请求失败: " + e.message);
+    });
+}
+
+// Check status
+function wechatCheckStatus() {
+    wsOutput("\n=== 检查状态 ===");
+
+    const cmd = `powershell -Command "
+        $toolDir = '$env:USERPROFILE\\CompanyHubTools\\wechat-decrypt';
+        Write-Output '--- 工具安装 ---';
+        if (Test-Path $toolDir\\main.py) { Write-Output '已安装' } else { Write-Output '未安装' };
+        Write-Output '';
+        Write-Output '--- 微信进程 ---';
+        Get-Process WeChat -ErrorAction SilentlyContinue | Select-Object Id,ProcessName | Format-Table -AutoSize;
+        Get-Process WXWork -ErrorAction SilentlyContinue | Select-Object Id,ProcessName | Format-Table -AutoSize;
+        Write-Output '';
+        Write-Output '--- 解密数据 ---';
+        if (Test-Path $toolDir\\decrypted) {
+            Get-ChildItem $toolDir\\decrypted -File | Select-Object Name,@{N='SizeMB';E={[math]::Round($_.Length/1MB,2)}} | Format-Table -AutoSize;
+        } else { Write-Output '无解密数据' };
+        Write-Output '';
+        Write-Output '--- 导出数据 ---';
+        if (Test-Path $toolDir\\export) {
+            Get-ChildItem $toolDir\\export -File | Select-Object Name,@{N='SizeMB';E={[math]::Round($_.Length/1MB,2)}} | Format-Table -AutoSize;
+        } else { Write-Output '无导出数据' };
+    "`;
+
+    wsExec(cmd).then(data => {
+        if (data.error) {
+            wsOutput("错误: " + data.error);
+        } else {
+            wsOutput(data.data?.stdout || "(无输出)");
+        }
+    }).catch(e => {
+        wsOutput("请求失败: " + e.message);
+    });
+}

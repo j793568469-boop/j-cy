@@ -28,6 +28,7 @@ jobs:
           copy agent\dist\agent.exe package\
           copy agent\agent_config.json package\
           copy deploy\start.bat package\
+          copy deploy\setup.py package\
 
       - name: Create zip
         run: Compress-Archive -Path package\* -DestinationPath agent-windows.zip

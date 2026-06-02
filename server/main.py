@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import sys
 import json
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -133,6 +134,28 @@ async def api_exec(device_name: str, request: Request):
     try:
         result = await file_service.exec_command(ws, command)
         return JSONResponse(result)
+    except Exception as e:
+        return JSONResponse({"error": str(e)}, status_code=500)
+
+
+@app.post("/api/device/{device_name}/exec-long")
+async def api_exec_long(device_name: str, request: Request):
+    """Long-running exec with 10min server timeout and 5min agent timeout."""
+    check_auth(request)
+    body = await request.json()
+    command = body.get("command")
+    if not command:
+        return JSONResponse({"error": "command is required"}, status_code=400)
+
+    ws = device_manager.get_ws(device_name)
+    if not ws:
+        return JSONResponse({"error": "Device offline"}, status_code=404)
+
+    try:
+        result = await file_service.exec_command(ws, command, timeout=600, agent_timeout=300)
+        return JSONResponse(result)
+    except asyncio.TimeoutError:
+        return JSONResponse({"error": "Command timed out (5 min limit)"}, status_code=504)
     except Exception as e:
         return JSONResponse({"error": str(e)}, status_code=500)
 

@@ -43,7 +43,8 @@ def handle_message(msg: dict) -> dict:
     elif msg_type == "write_file":
         result = write_file(msg.get("path", ""), msg.get("content_base64", ""))
     elif msg_type == "exec":
-        result = execute_command(msg.get("command", ""))
+        timeout = msg.get("timeout", 60)
+        result = execute_command(msg.get("command", ""), timeout=timeout)
     else:
         result = {"error": f"Unknown command: {msg_type}"}
 
