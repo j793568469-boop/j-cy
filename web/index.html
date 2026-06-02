@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Company Hub</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <header>
+        <h1>Company Hub</h1>
+        <div id="status-bar">
+            <span id="device-count">设备: 0</span>
+            <span id="online-count">在线: 0</span>
+        </div>
+    </header>
+
+    <main>
+        <!-- Left: Device list -->
+        <aside id="device-panel">
+            <h2>设备列表</h2>
+            <button id="btn-refresh" onclick="refreshDevices()">刷新</button>
+            <ul id="device-list"></ul>
+        </aside>
+
+        <!-- Right: File browser -->
+        <section id="file-panel">
+            <div id="file-header">
+                <div id="breadcrumb"></div>
+                <div id="file-actions">
+                    <button onclick="goUp()" title="返回上级">↑ 上级</button>
+                    <input type="file" id="upload-input" style="display:none" onchange="handleUpload(this)">
+                    <button onclick="document.getElementById('upload-input').click()" title="推送文件到当前目录">推送到此</button>
+                    <button onclick="openExecDialog()" title="在该设备执行命令">执行命令</button>
+                </div>
+            </div>
+            <div id="file-list-container">
+                <p id="file-placeholder">← 选择一台设备开始浏览</p>
+                <table id="file-table" style="display:none">
+                    <thead>
+                        <tr>
+                            <th>名称</th>
+                            <th>大小</th>
+                            <th>修改时间</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="file-tbody"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- Exec dialog -->
+    <div id="exec-dialog" style="display:none">
+        <div class="dialog-backdrop" onclick="closeExecDialog()"></div>
+        <div class="dialog-box">
+            <h3>执行命令</h3>
+            <input type="text" id="exec-cmd" placeholder="例如: dir C:\Users" onkeydown="if(event.key==='Enter')runExec()">
+            <pre id="exec-output"></pre>
+            <div class="dialog-buttons">
+                <button onclick="runExec()">执行</button>
+                <button onclick="closeExecDialog()">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Auth dialog -->
+    <div id="auth-dialog">
+        <div class="dialog-box">
+            <h3>Company Hub 登录</h3>
+            <input type="password" id="auth-token-input" placeholder="输入授权 Token" onkeydown="if(event.key==='Enter')doLogin()">
+            <button onclick="doLogin()">连接</button>
+            <p id="auth-error" style="color:red;display:none"></p>
+        </div>
+    </div>
+
+    <script src="/app.js"></script>
+</body>
+</html>
